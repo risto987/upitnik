@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Upitnik za majstora</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Raspored: jedna kolona za telefon; gore lepljiva traka sa napretkom, ispod tvrdnje po temama, na dnu slanje odgovora. */
+:root{--bg:#f3f1ed;--card:#ffffff;--fg:#1d1a16;--muted:#6a6258;--line:#ddd6cb;--accent:#7a4a1c;--on-accent:#ffffff;--yes:#256b3a;--no:#a52a22;--other:#8a5a00;--pick:#efe9df;
+--font:"Inter",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171513;--card:#211e1b;--fg:#f0ebe3;--muted:#a69d91;--line:#3a352f;--accent:#d9a066;--on-accent:#1b1510;--yes:#6cc487;--no:#ee8078;--other:#e2b25a;--pick:#2c2824;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171513;--card:#211e1b;--fg:#f0ebe3;--muted:#a69d91;--line:#3a352f;--accent:#d9a066;--on-accent:#1b1510;--yes:#6cc487;--no:#ee8078;--other:#e2b25a;--pick:#2c2824;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.4}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:640px;margin:0 auto;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:6px 0 0;font-weight:700;text-wrap:balance}
+p.lead{margin:0;color:var(--muted);font-size:15px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;display:flex;flex-direction:column;gap:6px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.count{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+select{font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);width:100%}
+h2{font-size:17px;margin:14px 0 0;font-weight:700;border-bottom:2px solid var(--accent);padding-bottom:4px;scroll-margin-top:110px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.q.done{border-color:var(--muted)}
+.q-text{margin:0}
+.q-key{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;margin-right:6px}
+.opts{display:flex;gap:8px}
+.opts button{flex:1;min-height:46px;font:inherit;font-weight:600;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.opts button[aria-pressed="true"]{color:var(--on-accent)}
+.opts button.da[aria-pressed="true"]{background:var(--yes);border-color:var(--yes)}
+.opts button.ne[aria-pressed="true"]{background:var(--no);border-color:var(--no)}
+.opts button.dr[aria-pressed="true"]{background:var(--other);border-color:var(--other)}
+textarea,input[type=text]{font:inherit;width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+textarea{min-height:64px;resize:vertical}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.price{display:flex;flex-direction:column;gap:4px}
+.price label{font-size:14px;color:var(--muted)}
+.send{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.btn{min-height:50px;font:inherit;font-weight:700;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.note{color:var(--muted);font-size:14px;margin:0}
+#out{min-height:140px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-reduced-motion: reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Upitnik za majstora</h1>
+  <p class="lead">Ovako program danas pravi kuhinju. Za svaku tvrdnju pritisni <b>Da</b> ako je tako, <b>Ne</b> ako nije, ili <b>Drugo</b> pa napiši kako ti radiš. Sve mere su u milimetrima. Možeš da staneš i nastaviš kasnije; odgovori ostaju na ovom telefonu.</p>
+  <div class="bar">
+    <div class="bar-row"><span class="count" id="count">0 / 0</span><div class="track"><div class="fill" id="fill"></div></div></div>
+    <select id="jump" aria-label="Idi na temu"></select>
+  </div>
+  <div id="list"></div>
+  <h2 id="sec-cene">Upiši (pojedinosti i cene koje znaš)</h2>
+  <div id="prices" style="display:flex;flex-direction:column;gap:10px"></div>
+  <h2 id="sec-jos">Još nešto?</h2>
+  <div class="price"><label for="extra">Ima li još nešto važno što program treba da uzme u obzir kad računa kuhinju, a ovde nije pitano? Nešto što uvek radiš na svoj način, ili gde se najčešće greši.</label><textarea id="extra" style="min-height:140px" placeholder="Napiši svojim rečima"></textarea></div>
+  <h2 id="sec-posalji">Pošalji odgovore</h2>
+  <div class="send">
+    <p class="note" id="left"></p>
+    <button class="btn" id="copy" type="button">Kopiraj odgovore</button>
+    <p class="note" id="copied" role="status"></p>
+    <p class="note">Posle kopiranja otvori Viber i nalepi u poruku Ristu. Ako dugme ne radi, označi tekst ispod i kopiraj ga ručno.</p>
+    <textarea id="out" readonly aria-label="Odgovori kao tekst"></textarea>
+    <button class="btn ghost" id="reset" type="button">Obriši sve odgovore</button>
+    <button class="btn ghost" id="reset-yes" type="button" hidden>Da, obriši sve</button>
+  </div>
+</div>
+<script type="application/json" id="data">{"s": [{"t": "Prvo ovo (otvoreno od ranije)", "q": [["A1", "Majstorove ruke: procenat biraš sam (20, 50, 100…) i ide na sve (materijal, kant, okov, montaža) osim na prevoz; prevoz je posebna stavka."], ["A2", "Centar za sečenje naplaćuje AGT po m², ne po celoj ploči."], ["A3", "Centar za sečenje naplaćuje beli univer po m², ne po celoj ploči."], ["A4", "Na cenu materijala se ne dodaje poseban procenat za otpad."], ["A5", "U kuhinji iz tvoje sveske (element pored frižidera, tri kolone 45 + 60 + 45, visina 181,5) u krojnoj listi je jedan komad tesonita 1000 × 450. To su leđa gornjeg levog elementa (širok 45, visok 100)."], ["A6", "Krojna lista iz tvoje sveske je konačna: seče se tačno po njoj, bez dodatnih komada i bez dodavanja na kvadraturu."], ["A7b", "Uz zid koji nije ravan (odstupa i do 50) element se ne kroji tačno do zida: ostavlja se razmak koji pokriva maska ili lajsna. (Pod Drugo napiši koliki.)"], ["A7", "Gornji do plafona se ne kroje tačno do plafona, jer plafon odstupa: završavaju se niže, a razmak pokriva lajsna. (Pod Drugo napiši koliki razmak ostavljaš.)"]]}, {"t": "Visoki blok (kolona za rernu, ostava, element pored frižidera)", "q": [["24a", "Visina donjeg dela visokog elementa (dokle idu donja vrata ili fioke) nije uvek 815: zavisi od prostora i želje kupca."], ["24b", "U kuhinji iz tvoje sveske (element pored frižidera, tri kolone 45 + 60 + 45, visina 181,5) donji korpusi nemaju ploču na podu: bokovi idu do poda, dno je 100 iznad poda, a sokla je unutra. To je bilo posebno za tu kuhinju, nije tvoj uobičajen način."], ["24d", "Umesto sokle nekad idu dekorativne nogice."], ["24c", "Uobičajeno: korpus stoji na nogicama i ima dno, a sokla se kači na nogice."], ["25a", "Police se stavljaju tako da razmak ne pređe 230 (korpus 815 → 2 police, korpus 1000 → 4 police)."], ["25b", "Police u donjem korpusu su pune dubine (nisu uvučene)."], ["26a", "Korpus za ugradnu rernu je spolja visok 600."], ["26b", "Korpus za mikrotalasnu je spolja visok 375."], ["26c", "Svaki uređaj ima svoj korpus, jedan na drugom (dupli korpus)."], ["26d", "Mikrotalasna ide iznad rerne."], ["26e", "Niša za uređaje nema leđa."], ["26f", "Korpusi sa vratima u visokom bloku nemaju leđa."], ["27a", "Kad se ne kaže drugačije, u donji korpus idu 3 fioke."], ["27b", "Čela fioka obično nisu iste visine (gornje je niže); iste visine se rade samo kad kupac hoće simetriju."], ["27c", "Kolona široka 600 ili više dobija dvoja vrata, uža jedna."], ["27d", "Visoki element sa nišom za rernu ili mikrotalasnu: kad je element viši od niše, iznad niše do vrha ide deo sa vratima."]]}, {"t": "Sudopera i ploča za kuvanje", "q": [["1a", "Sudopera ide u element od 800 kad ima mesta, a u element od 600 kad nema."], ["2", "Pre crtanja kuhinje mora da se zna gde su voda, odvod i dimnjak (izvod za aspirator); to se nikad ne pretpostavlja."], ["3", "Sudopera mora da bude tačno iznad odvoda (ne pomera se za element levo ili desno)."], ["4a", "Mašina za sudove se ne podrazumeva: kupac se uvek pita da li je hoće."], ["4b", "Mašina za sudove je 600 kad se ne kaže širina."], ["4c", "Mašina ide odmah uz sudoperu."], ["5a", "Između sudopere i ploče za kuvanje treba najmanje 600 radne ploče."], ["5b", "Najbolje je oko 900 radne ploče između sudopere i ploče za kuvanje."], ["6a", "Element ispod ploče za kuvanje je 600."], ["6b", "Kad kupac neće rernu, ispod ploče ide fiočar sa 3 fioke."], ["7", "Ploča za kuvanje ne treba da bude skroz uz bočni zid: između ploče i zida ostaje bar jedan element, da ima radne površine sa obe strane."], ["8a", "Ploča mora da bude tačno ispod izvoda za aspirator na zidu."], ["8b", "Kad je izvod u dimnjaku u uglu, ploča sme da bude do 600 od njega."], ["9", "Uski element sa korpom za začine ide uz ploču za kuvanje."]]}, {"t": "Širine elemenata i broj vrata", "q": [["10a", "Najuži element sa vratima je 300."], ["10b", "Najširi donji element je 1000."], ["10c", "Najširi gornji element je 1200."], ["11", "Element od 600 naviše dobija dvoja vrata, uži jedna (i dole i gore)."], ["12a", "Sva vrata u jednom redu treba da budu iste širine."], ["12b", "Najlepša širina jednih vrata je oko 300."], ["12c", "Kod gornjih do plafona (visokih 1000 i više) vrata su oko 450."], ["13", "Tri elementa od 600 su lepša nego dva od 900."]]}, {"t": "Fiočar", "q": [["14", "Svaka kuhinja mora da ima fiočar."], ["15a", "Fiočar ide uz ploču za kuvanje."], ["15b", "Fiočar je širok najmanje 400."], ["15c", "Fiočar ima 3 fioke."], ["15d", "Jedan fiočar po kuhinji je dovoljan (ne dva, levo i desno od ploče)."]]}, {"t": "Ugao", "q": [["16a", "U uglu najčešće radiš slepi ugaoni element (a L ugaoni ređe)."], ["16b", "Kad su voda ili odvod u uglu, ugao ostaje prazan, a sudopera ima prednost."], ["17a", "Slepi ugaoni element je širok 1100."], ["17b", "Vrata slepog ugaonog su 450."], ["17c", "Slepi deo se zatvara maskom od materijala fronta."], ["18a", "Donji L ugaoni je 900 × 900."], ["18b", "Iznad ugaonog elementa gore ide isti tip i ista širina kao dole."], ["19", "U uglu se između frontova dva niza ostavlja 50, da se vrata i fioke ne sudare."], ["20a", "Kad je u uglu dimnjak, najčešće radiš tunel: plitak korpus duž dimnjaka sa jednim vratima. (Ako zavisi od prostora, pod Drugo napiši koja rešenja radiš i kada.)"]]}, {"t": "Frižider i visoka ostava", "q": [["21a", "Za samostojeći frižider se ostavlja 600 kad kupac ne kaže meru."], ["21b", "Visina frižidera se računa 1820."], ["21c", "Iznad frižidera ide gornji element, ako bi bio visok bar 250."], ["22a", "Frižider i ostava stoje samo na kraju zida ili uz vrata prostorije, nikad ispred prozora."], ["22b", "Frižider ide na sam kraj, ostava do njega."], ["23a", "Visoka ostava je 600 široka, 2100 visoka, 560 duboka."], ["23b", "Visoka ostava ima 4 police."], ["23c", "Na visokoj ostavi vrata su podeljena na donja i gornja, a podela je u visini donjih elemenata, da se linije poklope."]]}, {"t": "Gornji elementi i aspirator", "q": [["28a", "Visina gornjih se uvek pita kupca; ako je baš nema, računa se 720."], ["28b", "Dubina gornjih elemenata se uvek pita; najčešća je 300."], ["29a", "Gornji počinju 600 iznad radne ploče."], ["29b", "Kod plina gornji počinju 650 iznad radne ploče."], ["29c", "Manje od 450 iznad radne ploče je prenisko."], ["30a", "Kad kupac ne kaže, računa se podgradni aspirator (u gornjem elementu)."], ["30b", "Kod zidnog aspiratora iznad ploče nema gornjeg elementa."], ["30c", "Kod nadgradnog aspiratora korpus iznad je niži za visinu aspiratora, vrh poravnat sa ostalima."], ["31", "Gornji uži od 300 i popuna od 100 naviše se pripajaju susednom gornjem (nema malih komada)."], ["32", "Iznad uske korpe za začine ide uski gornji iste širine (a ne širi, spojen sa susednim)."]]}, {"t": "Prozor", "q": [["33", "Ploča za kuvanje ne ide ispod prozora ni tik uz njega: od ivice prozora je odmaknuta bar 300 (zbog zavese, otvaranja prozora i plamena)."], ["34a", "Kad je prozor niži od radne ploče (npr. parapet 800, a ploča na 900), ispred njega ne ide donji element pune visine, osim ako kupac to izričito hoće."], ["34b", "Gornji element ne ide preko prozora."]]}, {"t": "Kad ne staje (popune)", "q": [["35a", "Prostor se koristi do kraja; popuna se izbegava kad god može."], ["35b", "Ostatak uži od 300 sme da bude popuna samo uz zid, ne usred niza."], ["35c", "Najuža popuna koju praviš je 50."], ["36", "Kad dimnjak ili stub izlazi iz zida na sredini (nije u uglu), elementi se i dole i gore kroje plići i uklapaju oko njega."]]}, {"t": "Konstrukcija korpusa", "q": [["37a", "Donji korpus je visok 765."], ["37b", "Dubina donjih elemenata se uvek pita; najčešća je 560."], ["37c", "Nogice su 100."], ["37d", "Radna ploča je debela 38."], ["37e", "Kad kupac traži drugu visinu radne ploče, menjaju se nogice, a korpus ostaje isti."], ["37f", "Nogice ne smeju ispod 80."], ["38a", "Kod donjeg elementa širokog 600 dno je 600 i bokovi stoje na njemu (a ne dno 564 uglavljeno između bokova)."], ["38b", "Donji element gore nema punu ploču, nego dve letve širine 100 (napred i pozadi), jer preko ide radna ploča."], ["38c", "Element za rernu i tunel imaju jednu traverzu; visoka ostava ima pun krov."], ["39a", "Leđa su lesonit 3 mm, zakucan preko."], ["39b", "Leđa su 2 mm manja od korpusa po dužini i širini."], ["39c", "Bez leđa su: sudopera, element za rernu i tunel."], ["39d", "Ukupna dubina elementa je korpus + lesonit + kant, bez fronta."], ["40a", "Polica je 10 plića od korpusa."], ["40b", "Polica je po širini tačno unutrašnja mera, bez zazora."], ["40c", "Gornji element: do visine 600 jedna polica, do 800 dve, do 1200 tri."], ["40d", "Donji element ima jednu policu."], ["41a", "Fuga između frontova po širini je 3."], ["41b", "Fuga po visini je 2 (u kuhinji sa elementom pored frižidera je bila 3)."], ["41c", "Donji frontovi su 4 niži od korpusa, zbog radne ploče."], ["42a", "Vrata do visine 1000 imaju 2 šarke."], ["42b", "Vrata do 1500 imaju 3 šarke, do 2000 četiri, do 2400 pet."], ["43", "Sokla je jedna po nizu, visine nogice minus 4, od materijala fronta."], ["44a", "Pod element do 900 idu 4 nogice, pod širi 6."], ["44b", "Gornji element se kači na zid sa 2 nosača (vešalice), i kad je širok 1000 ili više."], ["45a", "Korpus se kantuje 1 mm, samo na prednjoj ivici."], ["45b", "Vrata i čela se kantuju 2 mm na sve četiri strane."], ["45c", "Popuna i sokla se kantuju 2 mm na jednoj dužoj ivici."], ["46a", "Otvor za rernu ispod ploče je visok 600."], ["46b", "Ispod rerne ide čelo samo ako za njega ostane bar 80."], ["47", "Za ugradnu mašinu za sudove praviš samo front (bez korpusa i bokova)."], ["48a", "Centru za sečenje šalješ gotove mere, a centar sam oduzima kant."], ["48b", "Ploča je 2800 × 2070."]]}, {"t": "Fioke", "q": [["49", "Šta se kod fioke seče iz ploče (dno, zadnjica, stranice) zavisi od sistema fioka koji kupac izabere."], ["50a", "Fiočar sa 2 fioke: oba čela iste visine."], ["50b", "Fiočar sa 3 fioke: gornje čelo upola niže od druga dva."], ["50c", "Fiočar sa 4 fioke: dva niža čela gore, dva viša dole."], ["51", "Vođica je najduža koja staje u dubinu korpusa."]]}, {"t": "Čitanje skice", "q": [["52", "Kad plafon nije upisan na skici, polazna mera je 2600 (uz potvrdu)."], ["53", "Kad visina vrata prostorije nije upisana, uzima se 2050 (uz potvrdu)."], ["54a", "Gde je na skici nacrtana sudopera, tu su voda i odvod; gde je ploča, tu su rerna i aspirator."], ["54b", "Kad je sudopera nacrtana uz kraj zida bez mere: element (korpus) sudopere ne ide tik uz zid, pre njega ostaje nešto mesta. (Pod Drugo napiši koliko i šta ide tu.)"], ["54c", "Ploča nacrtana kod kraja zida, bez mere: do zida ide jedan element od 300, pa ploča."], ["55", "Korpa za začine je 150 kad kupac ne kaže širinu."]]}, {"t": "Obračun", "q": [["57", "Sečenje se naplaćuje posebno (nije uračunato u cenu materijala)."], ["59a", "Radna ploča se naplaćuje po dužnom metru."], ["59b", "Dužina radne ploče je zbir širina donjih elemenata (bez visokih)."], ["60a", "Montaža se naplaćuje posebno."], ["60b", "Prevoz se naplaćuje posebno."]]}], "c": ["Koji sistem fioka najčešće ugrađuješ (proizvođač i model)", "Šta se kod tog sistema seče iz ploče (dno, zadnjica, stranice) i po kojoj meri", "Koliki razmak ostavljaš do plafona kod gornjih do plafona", "Od čega zavisi visina donjeg dela visokog elementa (do koje visine idu donja vrata ili fioke)", "Beli univer za korpus (po m² ili po ploči)", "AGT / materijal fronta (po m² ili po ploči)", "Lesonit 3 mm", "Tesonit 1000 × 450 (element pored frižidera)", "Kant 1 mm, po metru", "Kant 2 mm, po metru", "Sečenje (ako se naplaćuje posebno)", "Šarka", "Nogica", "Nosač police", "Vešalica", "Fioka (Blum)", "Ručka", "Korpa za začine", "Radna ploča, po metru", "Montaža", "Prevoz"]}</script>
+<script>
+(function(){
+  var D=JSON.parse(document.getElementById('data').textContent);
+  var KEY='upitnik-majstor-v2';
+  var st={a:{},n:{},c:{},x:''};
+  try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);st={a:p.a||{},n:p.n||{},c:p.c||{},x:p.x||''};}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+  var total=0;D.s.forEach(function(s){total+=s.q.length;});
+  var list=document.getElementById('list'),jump=document.getElementById('jump');
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+  var LABEL={da:'Da',ne:'Ne',dr:'Drugo'};
+  D.s.forEach(function(sec,si){
+    var h=el('h2',null,sec.t);h.id='sec-'+si;list.appendChild(h);
+    var o=el('option',null,sec.t);o.value='sec-'+si;jump.appendChild(o);
+    var box=el('div');box.style.cssText='display:flex;flex-direction:column;gap:10px;margin-top:10px';list.appendChild(box);
+    sec.q.forEach(function(q){
+      var k=q[0],card=el('div','q');card.id='q-'+k;
+      var t=el('p','q-text');t.appendChild(el('span','q-key',k));t.appendChild(document.createTextNode(q[1]));card.appendChild(t);
+      var opts=el('div','opts');opts.setAttribute('role','group');opts.setAttribute('aria-label','Odgovor '+k);
+      var ta=el('textarea');ta.id='n-'+k;ta.placeholder='Kako ti radiš, ili od čega zavisi';ta.setAttribute('aria-label','Drugo za '+k);ta.value=st.n[k]||'';
+      ta.addEventListener('input',function(){st.n[k]=ta.value;save();out();});
+      ['da','ne','dr'].forEach(function(v){
+        var b=el('button',v,LABEL[v]);b.type='button';b.id='b-'+k+'-'+v;
+        b.addEventListener('click',function(){st.a[k]=st.a[k]===v?undefined:v;if(st.a[k]===undefined)delete st.a[k];save();paint();if(st.a[k]==='dr')ta.focus();});
+        opts.appendChild(b);
+      });
+      card.appendChild(opts);card.appendChild(ta);box.appendChild(card);
+      q.push(card,opts,ta);
+    });
+  });
+  [['sec-cene','Upiši (pojedinosti i cene)'],['sec-jos','Još nešto?'],['sec-posalji','Pošalji odgovore']].forEach(function(x){var o=el('option',null,x[1]);o.value=x[0];jump.appendChild(o);});
+  jump.addEventListener('change',function(){var e=document.getElementById(jump.value);if(e)e.scrollIntoView({block:'start'});});
+  var extra=document.getElementById('extra');extra.value=st.x||'';extra.addEventListener('input',function(){st.x=extra.value;save();out();});
+  var prices=document.getElementById('prices');
+  D.c.forEach(function(name,i){
+    var w=el('div','price'),l=el('label',null,name),inp=el('input');inp.type='text';inp.id='c-'+i;l.htmlFor=inp.id;inp.placeholder='upiši';inp.value=st.c[i]||'';
+    inp.addEventListener('input',function(){if(inp.value)st.c[i]=inp.value;else delete st.c[i];save();out();});
+    w.appendChild(l);w.appendChild(inp);prices.appendChild(w);
+  });
+  function text(){
+    var lines=['Upitnik za majstora, odgovori'],done=0;
+    D.s.forEach(function(sec){sec.q.forEach(function(q){var k=q[0],a=st.a[k];if(!a)return;done++;
+      lines.push(k+' '+(a==='dr'?'Drugo: '+((st.n[k]||'').replace(/\s+/g,' ').trim()||'(bez teksta)'):LABEL[a]));});});
+    lines.splice(1,0,'Odgovoreno '+done+' od '+total);
+    var c=[];D.c.forEach(function(name,i){if(st.c[i])c.push(name+': '+st.c[i]);});
+    if(c.length){lines.push('','Upisano:');lines=lines.concat(c);}
+    if((st.x||'').trim()){lines.push('','Još nešto:',st.x.trim());}
+    return {t:lines.join('\n'),done:done};
+  }
+  function out(){var r=text();document.getElementById('out').value=r.t;return r;}
+  function paint(){
+    D.s.forEach(function(sec){sec.q.forEach(function(q){var k=q[0],a=st.a[k],card=q[2],opts=q[3],ta=q[4];
+      card.classList.toggle('done',!!a);ta.hidden=a!=='dr';
+      Array.prototype.forEach.call(opts.children,function(b){b.setAttribute('aria-pressed',String(b.classList.contains(a||'x')));});});});
+    var r=out();
+    document.getElementById('count').textContent=r.done+' / '+total;
+    document.getElementById('fill').style.width=(total?r.done/total*100:0)+'%';
+    document.getElementById('left').textContent=r.done===total?'Sve je odgovoreno. Hvala!':'Odgovoreno '+r.done+' od '+total+'. Možeš da pošalješ i ovako, pa da nastaviš kasnije.';
+  }
+  document.getElementById('copy').addEventListener('click',function(){
+    var o=document.getElementById('out'),msg=document.getElementById('copied');
+    function manual(){o.focus();o.select();msg.textContent='Tekst je označen. Pritisni Kopiraj (Copy) na telefonu.';}
+    try{navigator.clipboard.writeText(o.value).then(function(){msg.textContent='Kopirano. Otvori Viber i nalepi u poruku.';},manual);}catch(e){manual();}
+  });
+  var rs=document.getElementById('reset'),ry=document.getElementById('reset-yes');
+  rs.addEventListener('click',function(){ry.hidden=!ry.hidden;});
+  ry.addEventListener('click',function(){st={a:{},n:{},c:{},x:''};save();ry.hidden=true;
+    Array.prototype.forEach.call(document.querySelectorAll('textarea:not(#out),input[type=text]'),function(e){e.value='';});paint();});
+  paint();
+})();
+</script>
+</body>
+</html>
